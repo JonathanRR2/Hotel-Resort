@@ -1,12 +1,26 @@
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 
-import EnviarGanadores from "./views/EnviarGanadores";
+import EnviarGanadores from './pages/EnviarGanadores'
 
-export default function App() {
+import './App.css'
+
+function App() {
+
   return (
-    <main className="content">
-      <div className="wrap">
-        <EnviarGanadores />
-      </div>
-    </main>
-  );
+
+    <BrowserRouter>
+
+      <Routes>
+
+        <Route path='/' element={<Navigate to='/enviar-ganadores' />} />
+
+        <Route path='/enviar-ganadores' element={<EnviarGanadores />} />
+
+      </Routes>
+
+    </BrowserRouter>
+
+  )
 }
+
+export default App
