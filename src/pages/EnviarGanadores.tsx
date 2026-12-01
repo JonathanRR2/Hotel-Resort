@@ -1,51 +1,23 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 
-// Datos de ejemplo. Después vendrán del sistema de actividades.
-const actividadesDemo = [
-  {
-    id: 'ACT-013',
-    n: 'Noche de trivia',
-    t: 'Torneo',
-    d: '2026-11-17',
-    i: '21:00',
-    f: '23:00',
-    e: 'Finalizada',
-    P: [
-      { h: 'H-204', n: 'Mariana Salcido Ruiz', a: true },
-      { h: 'H-117', n: 'Jorge Valenzuela', a: true },
-      { h: 'H-312', n: 'Ana Beltrán', a: true },
-      { h: 'H-209', n: 'Luis Encinas', a: false },
-      { h: 'H-405', n: 'Paola Duarte', a: true }
-    ]
-  },
-  {
-    id: 'ACT-012',
-    n: 'Búsqueda del tesoro',
-    t: 'Torneo',
-    d: '2026-11-07',
-    i: '11:00',
-    f: '13:00',
-    e: 'Finalizada',
-    P: [
-      { h: 'H-204', n: 'Mariana Salcido Ruiz', a: true },
-      { h: 'H-117', n: 'Jorge Valenzuela', a: true }
-    ],
-    res: [
-      { h: 'H-204', n: 'Mariana Salcido Ruiz', pos: 1 },
-      { h: 'H-117', n: 'Jorge Valenzuela', pos: 2 }
-    ],
-    enviado: true
-  }
-]
+import { actividadesDemo, type Actividad } from '../models/actividades'
+import { armarDatos, enviarGanadores, usarAPI, type EstadoEnvio } from '../controllers/abonos'
+import type { Ganador } from '../models/abonos'
 
-const textoEstado = {
+const textoEstado: Record<EstadoEnvio, [string, string]> = {
   pendiente: ['warning', 'Pendiente'],
   enviando: ['info', 'Enviando...'],
   ok: ['success', 'Enviado'],
-  error: ['destructive', 'Error']
+  error: ['destructive', 'Error'],
 }
 
-function Alerta({ tipo, titulo, children }) {
+interface AlertaProps {
+  tipo: string
+  titulo: string
+  children?: ReactNode
+}
+
+function Alerta({ tipo, titulo, children }: AlertaProps) {
 
   return (
 
@@ -68,20 +40,15 @@ function Alerta({ tipo, titulo, children }) {
 
 function EnviarGanadores() {
 
-  // API #5 · RegAbono (E4 - GEC): POST /api/cuentas/abonos
-  // Cuando nos den acceso: 1) pon la URL real en API  2) cambia usarAPI a true
-  const API = 'https://URL-DE-LA-API-DE-E4'
-  const usarAPI = false
-
-  const [actividades, setActividades] = useState(actividadesDemo)
+  const [actividades, setActividades] = useState<Actividad[]>(actividadesDemo)
   const [idActividad, setIdActividad] = useState('')
-  const [posiciones, setPosiciones] = useState({})
-  const [estados, setEstados] = useState({})
-  const [mensajes, setMensajes] = useState({})
+  const [posiciones, setPosiciones] = useState<Record<string, string>>({})
+  const [estados, setEstados] = useState<Record<string, EstadoEnvio>>({})
+  const [mensajes, setMensajes] = useState<Record<string, string>>({})
   const [mostrarConfirmar, setMostrarConfirmar] = useState(false)
   const [enviando, setEnviando] = useState(false)
-  const [error, setError] = useState(null)
-  const [aviso, setAviso] = useState(null)
+  const [error, setError] = useState<{ titulo: string; detalle: string } | null>(null)
+  const [aviso, setAviso] = useState<{ titulo: string; detalle: string } | null>(null)
 
   const torneos = actividades.filter(
     (a) => a.t === 'Torneo' && a.e === 'Finalizada'
@@ -89,45 +56,32 @@ function EnviarGanadores() {
 
   const actividad = torneos.find((a) => a.id === idActividad) || torneos[0]
 
-  const formatoFecha = (fecha) => fecha.split('-').reverse().join('/')
+  const formatoFecha = (fecha: string) => fecha.split('-').reverse().join('/')
 
-  // Fecha y hora del concurso (fecha + hora de término), formato ISO para la API
-  const fechaHoraDe = (a) => `${a.d}T${a.f}:00`
+  const fechaHoraTexto = (a: Actividad) => `${formatoFecha(a.d)} ${a.f}`
 
-  // Lo mismo, pero para mostrarlo en pantalla
-  const fechaHoraTexto = (a) => `${formatoFecha(a.d)} ${a.f}`
+  const llave = (habitacion: string) => `${actividad.id}-${habitacion}`
 
-  const llave = (habitacion) => `${actividad.id}-${habitacion}`
-
-  const estadoDe = (habitacion) =>
+  const estadoDe = (habitacion: string): EstadoEnvio =>
     actividad.enviado ? 'ok' : estados[llave(habitacion)] || 'pendiente'
 
-  const actualizarActividad = (id, cambios) => {
+  const actualizarActividad = (id: string, cambios: Partial<Actividad>) => {
 
     setActividades((prev) =>
       prev.map((a) => (a.id === id ? { ...a, ...cambios } : a))
     )
   }
 
-  const mostrarAviso = (titulo, detalle) => {
+  const mostrarAviso = (titulo: string, detalle: string) => {
 
     setAviso({ titulo, detalle })
 
     setTimeout(() => setAviso(null), 5000)
   }
 
-  // Cuerpo que recibe la API (un abono por ganador)
-  const armarDatos = (ganador) => ({
-    numeroHabitacion: ganador.h,
-    nombreHuesped: ganador.n,
-    tipoConcurso: actividad.n,
-    posicionHuesped: ganador.pos,
-    fechaHora: fechaHoraDe(actividad)
-  })
-
   const registrarResultados = () => {
 
-    const ganadores = actividad.P
+    const ganadores: Ganador[] = actividad.P
       .filter((p) => p.a === true && posiciones[p.h])
       .map((p) => ({ h: p.h, n: p.n, pos: Number(posiciones[p.h]) }))
       .sort((x, y) => x.pos - y.pos)
@@ -136,7 +90,7 @@ function EnviarGanadores() {
 
       setError({
         titulo: 'Falta un ganador',
-        detalle: 'Selecciona el lugar de al menos un participante.'
+        detalle: 'Selecciona el lugar de al menos un participante.',
       })
 
       return
@@ -149,62 +103,33 @@ function EnviarGanadores() {
     mostrarAviso('Resultados registrados', 'Ya puedes enviarlos a Administración.')
   }
 
-  const enviarAbono = async (ganador) => {
-
-    const datos = armarDatos(ganador)
-
-    // Mientras no tengamos la API, el envío se simula
-    if (!usarAPI) {
-
-      await new Promise((resolver) => setTimeout(resolver, 600))
-
-      console.log('Abono simulado:', datos)
-
-      return
-    }
-
-    const response = await fetch(`${API}/api/cuentas/abonos`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify(datos)
-    })
-
-    if (!response.ok) {
-      throw new Error(`Error ${response.status}`)
-    }
-  }
-
-  const enviarGanadores = async () => {
+  const handleEnviar = async () => {
 
     setMostrarConfirmar(false)
     setError(null)
     setEnviando(true)
 
-    const pendientes = actividad.res.filter((r) => estadoDe(r.h) !== 'ok')
+    const resultados = actividad.res
+    const pendientes = (resultados || []).filter((r) => estadoDe(r.h) !== 'ok')
 
-    let fallos = 0
+    const ganadores: Ganador[] = pendientes.map((r) => ({ h: r.h, n: r.n, pos: r.pos }))
 
-    for (const ganador of pendientes) {
+    const fallos = await enviarGanadores(actividad, ganadores, (clave, estado, mensaje) => {
+      if (estado === 'enviando') {
 
-      setEstados((prev) => ({ ...prev, [llave(ganador.h)]: 'enviando' }))
+        setEstados((prev) => ({ ...prev, [clave]: 'enviando' as EstadoEnvio }))
 
-      try {
+      } else if (estado === 'ok') {
 
-        await enviarAbono(ganador)
+        setEstados((prev) => ({ ...prev, [clave]: 'ok' as EstadoEnvio }))
 
-        setEstados((prev) => ({ ...prev, [llave(ganador.h)]: 'ok' }))
+      } else {
 
-      } catch (e) {
+        setEstados((prev) => ({ ...prev, [clave]: 'error' as EstadoEnvio }))
 
-        fallos++
-
-        setEstados((prev) => ({ ...prev, [llave(ganador.h)]: 'error' }))
-
-        setMensajes((prev) => ({ ...prev, [llave(ganador.h)]: e.message }))
+        setMensajes((prev) => ({ ...prev, [clave]: mensaje || '' }))
       }
-    }
+    })
 
     setEnviando(false)
 
@@ -218,7 +143,7 @@ function EnviarGanadores() {
 
       setError({
         titulo: 'Envío incompleto',
-        detalle: `${fallos} de ${pendientes.length} no se pudieron enviar. Reintenta.`
+        detalle: `${fallos} de ${pendientes.length} no se pudieron enviar. Reintenta.`,
       })
     }
   }
@@ -242,14 +167,14 @@ function EnviarGanadores() {
     )
   }
 
-  const registrado = !!actividad.res
-
+  const resultados = actividad.res
+  const registrado = resultados !== undefined
   const enviados = registrado
-    ? actividad.res.filter((r) => estadoDe(r.h) === 'ok').length
+    ? resultados.filter((r) => estadoDe(r.h) === 'ok').length
     : 0
 
   const fallidos = registrado
-    ? actividad.res.filter((r) => estadoDe(r.h) === 'error').length
+    ? resultados.filter((r) => estadoDe(r.h) === 'error').length
     : 0
 
   return (
@@ -347,7 +272,7 @@ function EnviarGanadores() {
         {
           !actividad.enviado && registrado && enviados > 0 && (
             <Alerta tipo='warning' titulo='Envío parcial'>
-              {enviados} de {actividad.res.length} ganadores ya fueron recibidos; solo se reenviarán los pendientes.
+              {enviados} de {resultados.length} ganadores ya fueron recibidos; solo se reenviarán los pendientes.
             </Alerta>
           )
         }
@@ -377,7 +302,7 @@ function EnviarGanadores() {
 
                     <tbody>
                       {
-                        actividad.res.map((r) => (
+                        resultados.map((r) => (
 
                           <tr key={r.h}>
                             <td className='mono'>{r.pos}.º</td>
@@ -390,7 +315,7 @@ function EnviarGanadores() {
                                 {textoEstado[estadoDe(r.h)][1]}
                               </span>
                             </td>
-                            <td className='sub'>{mensajes[llave(r.h)]}</td>
+                            <td className='sub'>{mensajes[`${actividad.id}-${r.h}`]}</td>
                           </tr>
 
                         ))
@@ -402,7 +327,7 @@ function EnviarGanadores() {
                 </div>
 
                 <div className='foot'>
-                  <span>{actividad.res.length} ganador(es)</span>
+                  <span>{resultados.length} ganador(es)</span>
                   <span className='mono'>POST /api/cuentas/abonos</span>
                 </div>
 
@@ -415,7 +340,7 @@ function EnviarGanadores() {
                 </summary>
 
                 <pre className='mono' style={{ margin: '12px 0 0', overflow: 'auto' }}>
-                  {JSON.stringify(armarDatos(actividad.res[0]), null, 2)}
+                  {JSON.stringify(armarDatos(actividad, resultados[0]), null, 2)}
                 </pre>
 
               </details>
@@ -458,7 +383,7 @@ function EnviarGanadores() {
                               onChange={(e) =>
                                 setPosiciones({
                                   ...posiciones,
-                                  [p.h]: e.target.value === '—' ? '' : e.target.value
+                                  [p.h]: e.target.value === '—' ? '' : e.target.value,
                                 })
                               }
                             >
@@ -497,7 +422,7 @@ function EnviarGanadores() {
                 <div>
                   <h2 id='titulo-confirmar'>¿Enviar ganadores a Administración?</h2>
                   <p className='sub'>
-                    Se enviarán {actividad.res.filter((r) => estadoDe(r.h) !== 'ok').length} habitaciones ganadoras de {actividad.id}. Esta acción no se puede deshacer.
+                    Se enviarán {(resultados || []).filter((r) => estadoDe(r.h) !== 'ok').length} habitaciones ganadoras de {actividad.id}. Esta acción no se puede deshacer.
                   </p>
                 </div>
 
@@ -505,7 +430,7 @@ function EnviarGanadores() {
                   <button className='btn o' onClick={() => setMostrarConfirmar(false)}>
                     Cancelar
                   </button>
-                  <button className='btn d' onClick={enviarGanadores}>
+                  <button className='btn d' onClick={handleEnviar}>
                     Enviar ganadores
                   </button>
                 </div>

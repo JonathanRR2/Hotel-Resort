@@ -5,13 +5,9 @@ import EnviarGanadores from './pages/EnviarGanadores'
 import './App.css'
 
 function App() {
-
   return (
-
     <BrowserRouter>
-
       <Routes>
-
         <Route path='/' element={<Navigate to='/enviar-ganadores' />} />
 
         <Route path='/enviar-ganadores' element={<EnviarGanadores />} />
