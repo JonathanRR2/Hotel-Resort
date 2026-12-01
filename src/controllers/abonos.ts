@@ -1,81 +1,85 @@
-import { abonoSchema } from '../models/abonos'
-import type { Abono, Ganador } from '../models/abonos'
-import type { Actividad } from '../models/actividades'
+import { abonoSchema } from '../models/abonos';
+import type { Abono, Ganador } from '../models/abonos';
+import type { Actividad } from '../models/actividades';
 
-export const API = 'https://URL-DE-LA-API-DE-E4'
-export const usarAPI = false
+export const API = '';
 
-export type EstadoEnvio = 'pendiente' | 'enviando' | 'ok' | 'error'
+// Zona horaria usada por la API para el campo fecha_hora (ej. "2026-11-20T18:00:00-07:00")
+const ZONA_HORARIA = '-07:00';
 
-export const llave = (actividadId: string, habitacion: string) => `${actividadId}-${habitacion}`
+export type EstadoEnvio = 'pendiente' | 'enviando' | 'ok' | 'error';
+
+export const llave = (actividadId: string, habitacion: string) =>
+  `${actividadId}-${habitacion}`;
 
 // Cuerpo que recibe la API (un abono por ganador)
 export function armarDatos(actividad: Actividad, ganador: Ganador): Abono {
   const datos: Abono = {
-    numeroHabitacion: ganador.h,
-    nombreHuesped: ganador.n,
-    tipoConcurso: actividad.n,
-    posicionHuesped: ganador.pos,
-    fechaHora: `${actividad.d}T${actividad.f}:00`,
-  }
+    numero_habitacion: ganador.habitacion,
+    nombre_participante: ganador.nombre,
+    tipo_concurso: actividad.nombre,
+    posicion: ganador.posicion,
+    fecha_hora: `${actividad.fecha}T${actividad.fin}:00${ZONA_HORARIA}`,
+    folio_origen: actividad.folio_origen,
+    importe: actividad.importe,
+  };
 
-  const validacion = abonoSchema.safeParse(datos)
+  const validacion = abonoSchema.safeParse(datos);
 
   if (!validacion.success) {
-    throw new Error('Payload de abono inválido')
+    throw new Error('Payload de abono inválido');
   }
 
-  return validacion.data
+  return validacion.data;
 }
 
-export async function enviarAbono(actividad: Actividad, ganador: Ganador): Promise<void> {
-  const datos = armarDatos(actividad, ganador)
+export async function enviarAbono(
+  actividad: Actividad,
+  ganador: Ganador,
+): Promise<void> {
+  const datos = armarDatos(actividad, ganador);
 
-  // Mientras no tengamos la API, el envío se simula
-  if (!usarAPI) {
-    await new Promise((resolver) => setTimeout(resolver, 600))
-
-    console.log('Abono simulado:', datos)
-
-    return
-  }
 
   const response = await fetch(`${API}/api/cuentas/abonos`, {
     method: 'POST',
     headers: {
+      accept: '*/*',
       'Content-Type': 'application/json',
     },
     body: JSON.stringify(datos),
-  })
+  });
 
   if (!response.ok) {
-    throw new Error(`Error ${response.status}`)
+    throw new Error(`Error ${response.status}`);
   }
 }
 
 export async function enviarGanadores(
   actividad: Actividad,
   ganadores: Ganador[],
-  onEstado: (llave: string, estado: 'enviando' | 'ok' | 'error', mensaje?: string) => void,
+  onEstado: (
+    llave: string,
+    estado: 'enviando' | 'ok' | 'error',
+    mensaje?: string,
+  ) => void,
 ): Promise<number> {
-  let fallos = 0
+  let fallos = 0;
 
   for (const ganador of ganadores) {
-    const clave = llave(actividad.id, ganador.h)
+    const clave = llave(actividad.id, ganador.habitacion);
 
-    onEstado(clave, 'enviando')
+    onEstado(clave, 'enviando');
 
     try {
-      await enviarAbono(actividad, ganador)
+      await enviarAbono(actividad, ganador);
 
-      onEstado(clave, 'ok')
-
+      onEstado(clave, 'ok');
     } catch (e) {
-      fallos++
+      fallos++;
 
-      onEstado(clave, 'error', e instanceof Error ? e.message : String(e))
+      onEstado(clave, 'error', e instanceof Error ? e.message : String(e));
     }
   }
 
-  return fallos
+  return fallos;
 }

@@ -18,10 +18,12 @@ export const actividadSchema = z.object({
   tipo: z.string(),
   fecha: z.string(),
   inicio: z.string(),
-  fin: z.string,
+  fin: z.string(),
   estado: z.string(),
   participantes: z.array(participanteSchema),
   resultados: z.array(resultadoSchema).optional(),
+  folio_origen: z.string(),
+  importe: z.string(),
   enviado: z.boolean().optional(),
 });
 
@@ -46,6 +48,8 @@ export const actividadesDemo: Actividad[] = actividadesDemoSchema.parse([
       { habitacion: 'H-209', nombre: 'Luis Encinas', asistio: false },
       { habitacion: 'H-405', nombre: 'Paola Duarte', asistio: true },
     ],
+    folio_origen: 'GAR-PRUEBA-001',
+    importe: '150.25',
     enviado: true,
   },
   {
@@ -64,6 +68,8 @@ export const actividadesDemo: Actividad[] = actividadesDemoSchema.parse([
       { habitacion: 'H-204', nombre: 'Mariana Salcido Ruiz', posicion: 1 },
       { habitacion: 'H-117', nombre: 'Jorge Valenzuela', posicion: 2 },
     ],
+    folio_origen: 'GAR-PRUEBA-002',
+    importe: '75.50',
   },
   {
     id: 'ACT-011',
@@ -77,6 +83,8 @@ export const actividadesDemo: Actividad[] = actividadesDemoSchema.parse([
       { habitacion: 'H-101', nombre: 'Sofía Herrera', asistio: true },
       { habitacion: 'H-102', nombre: 'Diego Fuentes', asistio: true },
     ],
+    folio_origen: 'GAR-PRUEBA-003',
+    importe: '200.00',
   },
   {
     id: 'ACT-010',
@@ -90,6 +98,8 @@ export const actividadesDemo: Actividad[] = actividadesDemoSchema.parse([
       { habitacion: 'H-301', nombre: 'Valentina Ríos', asistio: true },
       { habitacion: 'H-302', nombre: 'Carlos Mejía', asistio: false },
     ],
+    folio_origen: 'GAR-PRUEBA-004',
+    importe: '95.75',
   },
   {
     id: 'ACT-008',
@@ -103,6 +113,8 @@ export const actividadesDemo: Actividad[] = actividadesDemoSchema.parse([
       { habitacion: 'H-401', nombre: 'Paula Salas', asistio: true },
       { habitacion: 'H-402', nombre: 'Miguel Ángel Rojas', asistio: false },
     ],
+    folio_origen: 'GAR-PRUEBA-005',
+    importe: '120.00',
   },
   {
     id: 'ACT-007',
@@ -116,6 +128,8 @@ export const actividadesDemo: Actividad[] = actividadesDemoSchema.parse([
       { habitacion: 'H-501', nombre: 'Isabel Cruz', asistio: true },
       { habitacion: 'H-502', nombre: 'Fernando Peña', asistio: false },
     ],
+    folio_origen: 'GAR-PRUEBA-006',
+    importe: '88.40',
   },
   {
     id: 'ACT-006',
@@ -129,5 +143,7 @@ export const actividadesDemo: Actividad[] = actividadesDemoSchema.parse([
       { habitacion: 'H-601', nombre: 'Renata Mena', asistio: true },
       { habitacion: 'H-602', nombre: 'José Luis Ortega', asistio: false },
     ],
+    folio_origen: 'GAR-PRUEBA-007',
+    importe: '64.25',
   },
 ]);
