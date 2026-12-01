@@ -5,10 +5,11 @@
 - `pnpm dev` / `npm run dev` — start the Vite dev server
 - `pnpm build` / `npm run build` — typecheck (`tsc`) + production build into `dist/`
 - `pnpm lint` / `npm run lint` — run ESLint
+- `pnpm format` / `npm run format` — run Prettier
 - `pnpm preview` / `npm run preview` — serve the production build
 - `pnpm typecheck` / `npm run typecheck` — run the TypeScript compiler (`tsc`)
 
-There is no test or format script yet. Current verification bar for changes: `pnpm lint`, `pnpm typecheck` and `pnpm build`.
+There is no test script yet. Current verification bar for changes: `pnpm lint`, `pnpm typecheck` and `pnpm build`.
 
 ## Architecture
 
@@ -22,16 +23,18 @@ There is no test or format script yet. Current verification bar for changes: `pn
 
 ## Backend integration (pending)
 
-- In `src/controllers/abonos.ts`: `const API = 'https://URL-DE-LA-API-DE-E4'` and `const usarAPI = false`.
-- Zod: `abonoSchema` validates the payload before sending (`POST /api/cuentas/abonos`).
-- Currently a simulated flow (fake delay + console.log). Flip `usarAPI` to `true` and set the real API URL when the backend is ready.
+- In `src/controllers/abonos.ts`: `const API = import.meta.env.VITE_API_URL ?? 'https://URL-DE-LA-API-DE-E4'` and `const usarAPI = import.meta.env.VITE_USAR_API === 'true'`.
+- Env vars (Vite, prefixo `VITE_`): `VITE_API_URL`, `VITE_API_USER`/`VITE_API_PASS` (sent as Basic auth) y `VITE_USAR_API` (`'true'` activates the real API).
+- Zod: `abonoSchema` validates the payload before sending (`POST /api/cuentas/abonos`) with the real API field names (snake_case: `numero_habitacion`, `nombre_participante`, `tipo_concurso`, `posicion`, `fecha_hora`).
+- Currently simulated; when going live set `VITE_USAR_API=true` plus `VITE_API_URL` and `VITE_API_USER`/`VITE_API_PASS`.
 
 ## Toolchain quirks
 
-- ESLint flat config in `eslint.config.js` covers `**/*.{js,jsx}` and `**/*.{ts,tsx}` via typescript-eslint.
+- ESLint flat config in `eslint.config.js` covers `**/*.{js,jsx}` and `**/*.{ts,tsx}` via typescript-eslint, plus `eslint-config-prettier`.
+- Prettier config in `.prettierrc` (`singleQuote`, `semi: false`); ignore file in `.prettierignore`.
 - `@vitejs/plugin-react` uses Oxc; the React Compiler is not enabled.
 
 ## Gotchas
 
 - Both `package-lock.json` (npm) and `pnpm-lock.yaml` (pnpm) are kept intentionally — both package managers are supported.
-- No CI workflows, tests, or env vars configured yet; `.env` is gitignored and unused.
+- No CI workflows or tests yet; env vars live in `.env` (gitignored) with `.env.example` as the template (`VITE_API_URL`, `VITE_USAR_API`).
