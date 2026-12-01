@@ -1,17 +1,19 @@
-import { z } from 'zod'
+import { z } from 'zod';
 
 export const abonoSchema = z.object({
-  numeroHabitacion: z.string(),
-  nombreHuesped: z.string(),
-  tipoConcurso: z.string(),
-  posicionHuesped: z.number().int().positive(),
-  fechaHora: z.string(),
-})
+  numero_habitacion: z.string(),
+  nombre_participante: z.string(),
+  tipo_concurso: z.string(),
+  posicion: z.number().int().positive(),
+  fecha_hora: z.string(),
+  folio_origen: z.string(),
+  importe: z.string(),
+});
 
-export type Abono = z.infer<typeof abonoSchema>
+export type Abono = z.infer<typeof abonoSchema>;
 
 export interface Ganador {
-  h: string
-  n: string
-  pos: number
+  habitacion: string;
+  nombre: string;
+  posicion: number;
 }
